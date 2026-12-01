@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.5] - 2026-12-01
+
+### Changed
+
+- Verify compatibility with Pi SDK 1.7.0 and update the development/test pins from 1.6.0. The 1.7.0 release removes install telemetry (`enableInstallTelemetry`, `SettingsManager.getEnableInstallTelemetry()` / `setEnableInstallTelemetry()`, `PI_TELEMETRY`); this package never used those APIs. The 1.6.0 extension-component `render()` change does not apply either, because the package registers tools and commands without custom render output. Public peer dependency ranges remain unchanged.
+- Sync `docs/pi-sdk-compatibility.md` and `docs/verification/pi-sdk-smoke.json` with the verified SDK wave, which had stayed at 1.5.0 after the 1.6.0 pin bump.
+
 ## [0.3.4] - 2026-11-07
 
 ### Changed
