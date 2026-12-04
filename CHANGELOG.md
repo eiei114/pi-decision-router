@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.6] - 2026-12-04
+
+### Fixed
+
+- `readAuditTail` now treats a non-positive or non-finite `count` as zero lines and returns `[]` without reading the audit log. Previously `slice(-count)` made `0` return the whole file and a negative count return all but the first lines. Positive counts, the missing-file fallback, blank-line filtering and `appendAuditEvent` are unchanged, so `/decision-router-log` keeps its current output.
+
 ## [0.3.5] - 2026-12-01
 
 ### Changed

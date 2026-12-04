@@ -23,6 +23,8 @@ export function appendAuditEvent(path: string, event: AuditEvent): Promise<void>
 }
 
 export async function readAuditTail(path: string, count = 10): Promise<string[]> {
+  // `slice(-0)` is `slice(0)`, so a computed zero would return the whole log.
+  if (!Number.isFinite(count) || count <= 0) return [];
   try {
     const text = await readFile(path, "utf8");
     return text.trim().split(/\r?\n/).filter(Boolean).slice(-count);
