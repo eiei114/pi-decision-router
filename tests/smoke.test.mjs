@@ -11,6 +11,14 @@ test("package manifest exposes only package-specific resources", async () => {
   assert.equal(manifest.pi.themes, undefined);
 });
 
+test("CI workflow does not install the unused Bun toolchain", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  assert.ok(
+    !workflow.includes("oven-sh/setup-bun"),
+    "ci.yml must not reference oven-sh/setup-bun: nothing in this repo is Bun-based; update this guard only if a Bun tool is genuinely added",
+  );
+});
+
 test("README keeps the unattended boundary visible", async () => {
   const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
   assert.match(readme, /--no-tools/);
