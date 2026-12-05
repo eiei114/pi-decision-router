@@ -15,8 +15,13 @@ use `question`, `prompt`, `text`, `message`, or `title`.
 
 ## Decision order
 
-1. The child Pi receives all normalized questions in one JSON prompt.
-2. A valid child answer wins.
+1. The child Pi receives all normalized questions in one JSON prompt and is
+   asked for one answer per question keyed by the question's `id`.
+2. A valid child answer wins. Answers are matched to questions by the `id` the
+   child echoes, so the child may return them in any order; answers without an
+   id still match by position, and an answer whose id matches no question is
+   never applied to a different one. A question left without an answer counts
+   as an incomplete child response and falls back.
 3. If child startup, timeout, output parsing, or validation fails, the router
    chooses an option marked recommended/default/positive.
 4. If no marker exists, it chooses the first option.
