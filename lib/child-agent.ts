@@ -53,8 +53,10 @@ default, or preferred. If no option fits and allowOther is true, return a concis
 free-form value. Return JSON only, with this exact shape:
 {"answers":[{"id":"q1","value":"option-value-or-string","label":"display label","reason":"short reason","confidence":0.0}]}
 
-For multiSelect questions, value may be an array of option values. Do not include
-Markdown fences or any text outside the JSON object.`;
+Include exactly one answer per question and set each answer's "id" to the
+question's id exactly as given; answers are matched by id, so their order does
+not matter. For multiSelect questions, value may be an array of option values.
+Do not include Markdown fences or any text outside the JSON object.`;
 
 function isWindows(): boolean {
   return process.platform === "win32";
@@ -254,13 +256,29 @@ export function parseChildAnswers(text: string, questions: DecisionQuestion[]): 
   const rawAnswers = (parsed as { answers?: unknown }).answers;
   if (!Array.isArray(rawAnswers)) return [];
 
+  const records = rawAnswers.filter(
+    (raw): raw is Record<string, unknown> => Boolean(raw) && typeof raw === "object",
+  );
+  const used = new Set<Record<string, unknown>>();
+
   const answers: DecisionAnswer[] = [];
   for (let index = 0; index < questions.length; index += 1) {
     const question = questions[index];
-    const raw = rawAnswers[index];
-    if (!raw || typeof raw !== "object") continue;
-    const record = raw as Record<string, unknown>;
-    const id = typeof record.id === "string" ? record.id : question.id;
+    // Prefer matching by the id the child echoes so reordered answers still
+    // land on the right question. An answer without an id falls back to its
+    // position; an answer carrying an unknown id is never applied to a
+    // different question.
+    const positional = rawAnswers[index];
+    const positionalRecord = positional && typeof positional === "object"
+      ? positional as Record<string, unknown>
+      : undefined;
+    const record = records.find((candidate) => !used.has(candidate) && candidate.id === question.id)
+      ?? (positionalRecord && !used.has(positionalRecord) && typeof positionalRecord.id !== "string"
+        ? positionalRecord
+        : undefined);
+    if (!record) continue;
+    used.add(record);
+    const id = question.id;
     const values = valueList(record.value ?? record.answer ?? record.selected);
     if (!values) continue;
     const matched = matchOption(question, values);

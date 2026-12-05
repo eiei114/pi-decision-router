@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.7] - 2026-12-05
+
+### Fixed
+
+- `parseChildAnswers` now matches child answers to questions by the echoed `id` instead of array position, so a child that answers in a different order no longer loses its decisions to the deterministic fallback. Answers without ids still match positionally, an answer whose id matches no question is never applied to a different question, and option validation, `allowOther`, `multiSelect`, confidence defaults/clamping and the incomplete-answer error are unchanged. The child system prompt now asks for one answer per question keyed by its id.
+
 ## [0.3.6] - 2026-12-04
 
 ### Fixed
