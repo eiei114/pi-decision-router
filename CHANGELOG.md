@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.8] - 2026-12-07
+
+### Changed
+
+- The decision tool result text now states which path produced each answer (`[child-agent]` or `[fallback]`) on its own line, and a batch that used both paths is headed `Automated decision (mixed: 1 child-agent, 1 fallback):` with the real counts instead of labelling the whole batch `fallback`. An all-child batch still prints `child-agent` and an all-fallback batch still prints `fallback`, so uniform batches stay distinguishable. Answer ordering, the `id`/`label`/`value`/`reason` content, the `Automated decision …` prefix, the tool `details` payload and the JSONL audit event are unchanged.
+
 ## [0.3.7] - 2026-12-05
 
 ### Fixed
