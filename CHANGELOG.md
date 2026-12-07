@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.9] - 2026-12-07
+
+### Changed
+
+- Verify compatibility with Pi SDK 1.8.0 and update the development/test pins from 1.7.0. The 1.8.0 release makes `getShellConfig()` return `commandTransport: "env"` for Git Bash and other `bash.exe` on Windows, so the command moves into the environment variable named by the new `SHELL_COMMAND_ENV_VAR` export instead of after `args`; it changes where `SessionManager.open(path)` without `sessionDir` stores new sessions; and it renames OpenRouter's chat-completions image API `openrouter-images` → `openrouter-chat-images`. This package calls none of them: `lib/child-agent.ts` resolves the child Pi executable itself and spawns it with `shell: false`, the extension's only session access is `ctx.sessionManager.getBranch()`, and no `models.json` or OpenRouter image API is used. Public peer dependency ranges remain unchanged.
+- Sync `docs/pi-sdk-compatibility.md` with the 1.8.0 wave and re-record `docs/verification/pi-sdk-smoke.json` from the harness run against the verified pins.
 ## [0.3.8] - 2026-12-07
 
 ### Changed
