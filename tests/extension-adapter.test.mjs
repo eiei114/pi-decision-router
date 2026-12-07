@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validateToolArguments } from "@earendil-works/pi-ai";
 import extension from "../extensions/index.ts";
+import { appendAuditEvent } from "../lib/audit.ts";
+import { modeStatePath } from "../lib/mode-state.ts";
 
 test("registers only the conflict-free canonical tool", () => {
   const tools = [];
@@ -279,6 +281,120 @@ test("compacts after a high-context turn and resumes interrupted work", async ()
     else process.env.PI_DECISION_ROUTER_ENABLED = previousEnabled;
     if (previousAudit === undefined) delete process.env.PI_DECISION_ROUTER_AUDIT_LOG;
     else process.env.PI_DECISION_ROUTER_AUDIT_LOG = previousAudit;
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("status and log commands report the live configuration and audit tail", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "pi-decision-router-commands-"));
+  const auditLogPath = join(directory, "audit.jsonl");
+  const previousChild = process.env.PI_DECISION_ROUTER_CHILD;
+  const previousEnabled = process.env.PI_DECISION_ROUTER_ENABLED;
+  const previousAudit = process.env.PI_DECISION_ROUTER_AUDIT_LOG;
+  const previousTimeout = process.env.PI_DECISION_ROUTER_TIMEOUT_MS;
+  const previousThreshold = process.env.PI_DECISION_ROUTER_COMPACTION_THRESHOLD_PERCENT;
+  const previousEmergency = process.env.PI_DECISION_ROUTER_COMPACTION_EMERGENCY_PERCENT;
+  process.env.PI_DECISION_ROUTER_CHILD = "0";
+  process.env.PI_DECISION_ROUTER_ENABLED = "1";
+  process.env.PI_DECISION_ROUTER_AUDIT_LOG = auditLogPath;
+  process.env.PI_DECISION_ROUTER_TIMEOUT_MS = "12345";
+  process.env.PI_DECISION_ROUTER_COMPACTION_THRESHOLD_PERCENT = "90";
+  process.env.PI_DECISION_ROUTER_COMPACTION_EMERGENCY_PERCENT = "99";
+
+  try {
+    const commands = new Map();
+    const notifications = [];
+    const pi = {
+      registerTool() {},
+      registerCommand(name, command) { commands.set(name, command); },
+      on() {},
+      appendEntry() {},
+      events: { on() { return () => {}; } },
+    };
+    extension(pi);
+
+    const ctx = {
+      cwd: directory,
+      mode: "tui",
+      hasUI: true,
+      signal: undefined,
+      model: undefined,
+      sessionManager: { getBranch: () => [] },
+      ui: { notify(message, type) { notifications.push([message, type]); } },
+    };
+
+    const status = commands.get("decision-router-status");
+    assert.ok(status, "status command should be registered");
+    await status.handler("", ctx);
+    assert.equal(notifications.length, 1);
+    assert.equal(notifications[0][1], "info");
+    const statusLines = notifications[0][0].split("\n");
+    for (const line of [
+      "enabled: true",
+      "toggle: /decision-router-toggle (press Enter to switch)",
+      "child: false",
+      "auto compaction: true",
+      `mode state: ${modeStatePath()}`,
+      "compaction threshold: 90%",
+      "compaction emergency: 99%",
+      "timeout: 12345ms",
+      `audit: ${auditLogPath}`,
+      "registered tool: decision_request",
+      "external adapters: question, questionnaire, ask_question, ask_user_question, AskUserQuestion",
+    ]) {
+      assert.ok(statusLines.includes(line), `status panel should include line: ${line}`);
+    }
+
+    const log = commands.get("decision-router-log");
+    assert.ok(log, "log command should be registered");
+    await log.handler("", ctx);
+    assert.deepEqual(notifications.at(-1), ["No decision audit entries.", "info"]);
+
+    const events = [
+      {
+        timestamp: "2026-01-01T00:00:00.000Z",
+        cwd: directory,
+        toolName: "decision_request",
+        questions: [{ id: "q1", prompt: "First?", options: ["yes", "no"] }],
+        answers: [{ id: "q1", value: "yes", label: "yes", source: "fallback", reason: "first" }],
+        child: { attempted: false, status: "disabled" },
+      },
+      {
+        timestamp: "2026-01-01T00:00:01.000Z",
+        cwd: directory,
+        toolName: "decision_request",
+        questions: [{ id: "q2", prompt: "Second?", options: ["yes", "no"] }],
+        answers: [{ id: "q2", value: "no", label: "no", source: "fallback", reason: "second" }],
+        child: { attempted: false, status: "disabled" },
+      },
+    ];
+    for (const event of events) await appendAuditEvent(auditLogPath, event);
+    await log.handler("", ctx);
+    assert.equal(notifications.at(-1)[1], "info");
+    assert.deepEqual(notifications.at(-1)[0].split("\n"), events.map((event) => JSON.stringify(event)));
+
+    const silentNotifications = [];
+    const silentCtx = {
+      ...ctx,
+      hasUI: false,
+      ui: { notify(message, type) { silentNotifications.push([message, type]); } },
+    };
+    await status.handler("", silentCtx);
+    await log.handler("", silentCtx);
+    assert.deepEqual(silentNotifications, [], "no notification should be sent without a UI");
+  } finally {
+    if (previousChild === undefined) delete process.env.PI_DECISION_ROUTER_CHILD;
+    else process.env.PI_DECISION_ROUTER_CHILD = previousChild;
+    if (previousEnabled === undefined) delete process.env.PI_DECISION_ROUTER_ENABLED;
+    else process.env.PI_DECISION_ROUTER_ENABLED = previousEnabled;
+    if (previousAudit === undefined) delete process.env.PI_DECISION_ROUTER_AUDIT_LOG;
+    else process.env.PI_DECISION_ROUTER_AUDIT_LOG = previousAudit;
+    if (previousTimeout === undefined) delete process.env.PI_DECISION_ROUTER_TIMEOUT_MS;
+    else process.env.PI_DECISION_ROUTER_TIMEOUT_MS = previousTimeout;
+    if (previousThreshold === undefined) delete process.env.PI_DECISION_ROUTER_COMPACTION_THRESHOLD_PERCENT;
+    else process.env.PI_DECISION_ROUTER_COMPACTION_THRESHOLD_PERCENT = previousThreshold;
+    if (previousEmergency === undefined) delete process.env.PI_DECISION_ROUTER_COMPACTION_EMERGENCY_PERCENT;
+    else process.env.PI_DECISION_ROUTER_COMPACTION_EMERGENCY_PERCENT = previousEmergency;
     await rm(directory, { recursive: true, force: true });
   }
 });
