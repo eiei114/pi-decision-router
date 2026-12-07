@@ -29,7 +29,11 @@ use `question`, `prompt`, `text`, `message`, or `title`.
    `auto`.
 
 Every decision records the source (`child-agent` or `fallback`), reason,
-confidence, tool name, normalized question, and selected answer.
+confidence, tool name, normalized question, and selected answer. The decision
+tool's result text names each answer's own source after its selected value
+(`[child-agent]` or `[fallback]`), and a batch that used both paths is headed
+`mixed: <child count> child-agent, <fallback count> fallback` instead of one
+label for the whole batch.
 
 ## Child process boundary
 

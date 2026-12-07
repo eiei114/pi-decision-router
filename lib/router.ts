@@ -95,9 +95,17 @@ export class DecisionRouter {
 export function formatDecisionResult(result: DecisionBatchResult): string {
   const lines = result.answers.map((answer) => {
     const value = Array.isArray(answer.value) ? answer.value.join(", ") : answer.value;
-    return `- ${answer.id}: ${answer.label} (${value}) — ${answer.reason}`;
+    return `- ${answer.id}: ${answer.label} (${value}) [${answer.source}] — ${answer.reason}`;
   });
-  const source = result.answers.every((answer) => answer.source === "child-agent") ? "child-agent" : "fallback";
+  // Each answer names its own source, so a mixed batch must not be reported as one label.
+  const childCount = result.answers.filter((answer) => answer.source === "child-agent").length;
+  const fallbackCount = result.answers.length - childCount;
+  const source =
+    childCount === result.answers.length
+      ? "child-agent"
+      : fallbackCount === result.answers.length
+        ? "fallback"
+        : `mixed: ${childCount} child-agent, ${fallbackCount} fallback`;
   return [`Automated decision (${source}):`, ...lines].join("\n");
 }
 
