@@ -44,6 +44,24 @@ For local development:
 pi -e C:/path/to/pi-decision-router/extensions/index.ts
 ```
 
+## Quick start
+
+1. Install the package:
+
+   ```bash
+   pi install npm:pi-decision-router
+   ```
+
+2. Start a Pi session in your project. The router is enabled by default, and
+   the status bar shows `ON`.
+3. Run `/decision-router-status` to confirm routing is enabled.
+4. Run `/decision-router-toggle` and press Enter to switch the router `OFF` or
+   back `ON`. The choice is remembered per project directory.
+
+With the router `ON`, routine questions and confirmations are routed to the
+child agent automatically — no extra command is needed for a first decision.
+See [Configuration](#configuration) for tuning.
+
 ## Configuration
 
 The package is enabled by default for unattended operation.
@@ -125,6 +143,20 @@ Run the local extension in Pi:
 ```bash
 pi -e .
 ```
+
+## Package contents
+
+The published tarball ships only these paths (`package.json` `files`):
+
+| Path | Purpose |
+|---|---|
+| `extensions/index.ts` | Command, tool, and UI-adapter registration for Pi. |
+| `lib/` | Router internals: audit, child agent, config, fallback, mode state, normalize, router, types. |
+| `skills/decision-router/SKILL.md` | Skill telling the agent how to use the decision router. |
+| `docs/` | Usage, release, and security guides plus maintainer records. |
+| `README.md` | This document. |
+| `LICENSE` | MIT license text. |
+| `CHANGELOG.md` | Release history. |
 
 ## Release
 
