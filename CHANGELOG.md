@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.10] - 2026-12-08
+
+### Changed
+
+- Add the two README sections the extension template requires: `## Quick start` (install, then `/decision-router-status` to confirm the router is `ON` and `/decision-router-toggle` with Enter to switch it) and `## Package contents` (the paths `package.json` `files` publishes, one line each). No command, setting, default or behaviour changed; the published tarball only gains README text.
+
 ## [0.3.9] - 2026-12-07
 
 ### Changed
