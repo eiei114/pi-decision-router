@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.11] - 2026-12-13
+
+### Changed
+
+- `readAuditTail` now reads a bounded window from the end of the audit log (128 KiB, doubling up to a 4 MiB ceiling) instead of loading and splitting the whole file, so `/decision-router-log` stays responsive on a long-lived install that never rotates its JSONL log. The last `count` non-empty lines are unchanged for logs that fit the first window; `count <= 0`, non-finite counts, a missing/unreadable file and the file-handle cleanup keep their existing behaviour. A single record larger than the window ceiling is returned alone rather than dropped. No command, setting, default or public tool shape changed.
+
 ## [0.3.10] - 2026-12-08
 
 ### Changed
