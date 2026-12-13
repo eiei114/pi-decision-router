@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.12] - 2026-12-14
+
+### Changed
+
+- `resolvePiCommand` now memoizes the resolved spawn plan per override key in module scope, so repeated decisions with an unset `piBin` no longer spawn `where.exe`/`which` on every call. An unset override has its own key, so a config change or a session with a different `PI_BIN` resolves freshly; injectable lookup and `resetPiCommandCache()` let tests stay independent of the ambient `PATH`. A failed lookup is deliberately not cached, so a later successful lookup still discovers `pi`. Plan values (`command`, `argsPrefix`, `shell: false`, `source`), the no-shell guarantee and the `fallback-command` shape are unchanged for explicit, discovered, sibling-shim and fallback cases. No command, setting or default changed.
+
 ## [0.3.11] - 2026-12-13
 
 ### Changed

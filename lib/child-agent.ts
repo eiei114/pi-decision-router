@@ -44,6 +44,13 @@ interface ProcessResult {
   error?: string;
 }
 
+type PiPathLookup = () => string | undefined;
+
+interface PlanResolution {
+  plan: SpawnPlan;
+  cacheable: boolean;
+}
+
 const CHILD_SYSTEM_PROMPT = `You are Pi Decision Router's unattended decision delegate.
 
 You must never ask a user a question, call a tool, edit files, or describe a plan.
@@ -99,28 +106,60 @@ function discoverPiPath(): string | undefined {
   }
 }
 
-export function resolvePiCommand(
-  explicit = process.env.PI_DECISION_ROUTER_PI_BIN || process.env.PI_BIN,
-): SpawnPlan {
+// A resolved plan is memoized per override key: `where.exe`/`which` is a
+// blocking process spawn on the decision path, and its answer cannot change
+// between two decisions in one session. An unset override is a key of its own,
+// so a config change or a session with a different PI_BIN resolves freshly.
+const UNSET_OVERRIDE_KEY = "\u0000unset";
+const piCommandCache = new Map<string, SpawnPlan>();
+
+export function resetPiCommandCache(): void {
+  piCommandCache.clear();
+}
+
+function buildSpawnPlan(explicit: string | undefined, lookup: PiPathLookup): PlanResolution {
+  // The lookup only runs when no override is configured, exactly as before.
+  const discovered = explicit || lookup();
   if (isWindows()) {
-    const discovered = explicit || discoverPiPath();
     if (discovered) {
       const nodePlan = windowsNodePlan(discovered, explicit ? "explicit" : "where.exe");
-      if (nodePlan) return nodePlan;
+      if (nodePlan) return { plan: nodePlan, cacheable: true };
       if (extname(discovered).toLowerCase() === ".exe") {
-        return { command: discovered, argsPrefix: [], shell: false, source: "executable" };
+        return { plan: { command: discovered, argsPrefix: [], shell: false, source: "executable" }, cacheable: true };
       }
       const sibling = discovered.toLowerCase().endsWith(".cmd") ? discovered.slice(0, -4) : join(dirname(discovered), basename(discovered));
       const siblingPlan = windowsNodePlan(sibling, "sibling");
-      if (siblingPlan) return siblingPlan;
+      if (siblingPlan) return { plan: siblingPlan, cacheable: true };
     }
     // Do not fall back to a shell: the question text is passed as a process
     // argument and may contain shell metacharacters. A missing shim should
     // produce a deterministic fallback decision, not a shell execution path.
-    return { command: explicit || "pi.cmd", argsPrefix: [], shell: false, source: "fallback-command" };
+    return {
+      plan: { command: explicit || "pi.cmd", argsPrefix: [], shell: false, source: "fallback-command" },
+      cacheable: Boolean(explicit),
+    };
   }
 
-  return { command: explicit || discoverPiPath() || "pi", argsPrefix: [], shell: false, source: explicit ? "explicit" : "path" };
+  return {
+    plan: { command: explicit || discovered || "pi", argsPrefix: [], shell: false, source: explicit ? "explicit" : "path" },
+    cacheable: Boolean(discovered),
+  };
+}
+
+export function resolvePiCommand(
+  explicit = process.env.PI_DECISION_ROUTER_PI_BIN || process.env.PI_BIN,
+  lookup: PiPathLookup = discoverPiPath,
+): SpawnPlan {
+  const key = explicit || UNSET_OVERRIDE_KEY;
+  const cached = piCommandCache.get(key);
+  if (cached) return cached;
+
+  const resolution = buildSpawnPlan(explicit, lookup);
+  // A failed lookup is deliberately not cached: retrying it is cheap, and a
+  // sticky fallback-command would break every later decision in this process
+  // once `pi` does resolve.
+  if (resolution.cacheable) piCommandCache.set(key, resolution.plan);
+  return resolution.plan;
 }
 
 function buildPrompt(request: ChildAgentRequest): string {
