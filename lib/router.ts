@@ -92,10 +92,28 @@ export class DecisionRouter {
   }
 }
 
+/** Code points of an answer `reason` the decision notice keeps before the trailing `…`. */
+export const DECISION_REASON_MAX_CODE_POINTS = 160;
+
+// `label`, `value` and `reason` are model output, so a newline, tab or control
+// character in them would break the one-answer-per-line notice. Collapse every
+// run to a single space, the way the JSONL audit log keeps one record per line.
+function oneLine(text: string): string {
+  return text.replace(/[\u0000-\u001f\u007f-\u009f\s]+/g, " ").trim();
+}
+
+// Counts code points, not UTF-16 units, so the cut never splits a surrogate pair.
+function cutToCodePoints(text: string, limit: number): string {
+  const points = Array.from(text);
+  return points.length > limit ? `${points.slice(0, limit).join("")}…` : text;
+}
+
 export function formatDecisionResult(result: DecisionBatchResult): string {
   const lines = result.answers.map((answer) => {
-    const value = Array.isArray(answer.value) ? answer.value.join(", ") : answer.value;
-    return `- ${answer.id}: ${answer.label} (${value}) [${answer.source}] — ${answer.reason}`;
+    const value = oneLine(Array.isArray(answer.value) ? answer.value.join(", ") : answer.value);
+    const reason = cutToCodePoints(oneLine(answer.reason), DECISION_REASON_MAX_CODE_POINTS);
+    // `id` and `source` are local and bounded by construction, so they stay verbatim.
+    return `- ${answer.id}: ${oneLine(answer.label)} (${value}) [${answer.source}] — ${reason}`;
   });
   // Each answer names its own source, so a mixed batch must not be reported as one label.
   const childCount = result.answers.filter((answer) => answer.source === "child-agent").length;
