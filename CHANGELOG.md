@@ -5,6 +5,7 @@
 ### Changed
 
 - The automated-decision notice now bounds the model-supplied parts of each answer line: whitespace and control characters in `label`, `value` and `reason` collapse to a single space, so a newline or a chatty justification keeps the notice at exactly one line per answer, and a `reason` longer than 160 code points (`DECISION_REASON_MAX_CODE_POINTS`) is cut on a code-point boundary with a trailing `…`, so a surrogate pair is never split. `id` and `source` stay verbatim because they are local and bounded by construction. Answer order, the `Automated decision (<source>):` header, the `mixed:`/`child-agent`/`fallback` source labelling, the per-answer `[source]` label and the tool `details` payload are unchanged. Bounding happens in the formatter only: the JSONL audit event still records the full unstripped `answers`, so the long reason stays on disk for a reviewer. No command, setting or default changed.
+
 ## [0.3.12] - 2026-12-14
 
 ### Changed
