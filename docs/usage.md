@@ -35,6 +35,13 @@ tool's result text names each answer's own source after its selected value
 `mixed: <child count> child-agent, <fallback count> fallback` instead of one
 label for the whole batch.
 
+The result text stays bounded: whitespace and control characters in the
+model-supplied `label`, `value` and `reason` collapse to single spaces so each
+answer keeps exactly one line, and a `reason` longer than 160 code points
+(`DECISION_REASON_MAX_CODE_POINTS`) is cut on a code-point boundary with a
+trailing `…`, so a surrogate pair is never split. The tool `details` payload and
+the JSONL audit record keep the unstripped answer text.
+
 ## Child process boundary
 
 The child command is equivalent to:
