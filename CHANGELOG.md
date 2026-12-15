@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.14] - 2026-12-16
+
+### Fixed
+
+- `contextExcerpt` now trims the child context on a code-point boundary: the retained text is still capped at `maxChars` UTF-16 units (12,000 by default), but if the first retained unit is a low surrogate it is dropped, so the excerpt sent to the child decision agent never starts with a lone surrogate split from an emoji or other non-BMP character. The session slice (last 12 entries), line joins and the `catch` fallback are unchanged. No command, setting or default changed.
+
 ## [0.3.13] - 2026-12-14
 
 ### Changed

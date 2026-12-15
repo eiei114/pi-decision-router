@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validateToolArguments } from "@earendil-works/pi-ai";
-import extension from "../extensions/index.ts";
+import extension, { contextExcerpt } from "../extensions/index.ts";
 import { appendAuditEvent } from "../lib/audit.ts";
 import { modeStatePath } from "../lib/mode-state.ts";
 
@@ -22,6 +22,49 @@ test("registers only the conflict-free canonical tool", () => {
 
   extension(pi);
   assert.deepEqual(tools, ["decision_request"]);
+});
+
+test("contextExcerpt trims on a code-point boundary within the UTF-16 cap", () => {
+  const ctxWith = (texts) => ({
+    sessionManager: {
+      getBranch: () => texts.map((text) => ({ type: "message", message: { role: "user", content: text } })),
+    },
+  });
+  const startsWithLowSurrogate = (text) => {
+    const code = text.charCodeAt(0);
+    return code >= 0xdc00 && code <= 0xdfff;
+  };
+
+  // The joined line is "user: \u{1F600}abc" (11 UTF-16 units): the emoji occupies
+  // units 6-7. Keeping the last 4 units would start at unit 7, the low surrogate.
+  const split = contextExcerpt(ctxWith(["\u{1F600}abc"]), 4);
+  assert.equal(split, "abc");
+  assert.ok(split.length <= 4, "excerpt stays within maxChars UTF-16 units");
+  assert.ok(!startsWithLowSurrogate(split), "excerpt never starts with a lone low surrogate");
+
+  // Keeping the last 5 units starts at the high surrogate, so the pair is intact.
+  const intact = contextExcerpt(ctxWith(["\u{1F600}abc"]), 5);
+  assert.equal(intact, "\u{1F600}abc");
+  assert.equal(intact.length, 5);
+  assert.equal(intact.charCodeAt(0), 0xd83d);
+
+  // No cap size may start with a lone surrogate, even across several pairs.
+  for (let maxChars = 1; maxChars <= 16; maxChars += 1) {
+    const cut = contextExcerpt(ctxWith(["\u{1F600}abc\u{1F600}def\u{65E5}\u{672C}"]), maxChars);
+    assert.ok(cut.length <= maxChars, `cap ${maxChars}: length ${cut.length} exceeds the cap`);
+    assert.ok(!startsWithLowSurrogate(cut), `cap ${maxChars}: starts with a lone low surrogate`);
+  }
+
+  // Below the limit the joined lines are returned unchanged.
+  assert.equal(contextExcerpt(ctxWith(["\u{3053}\u{3093}\u{306B}\u{3061}\u{306F}"]), 12_000), "user: \u{3053}\u{3093}\u{306B}\u{3061}\u{306F}");
+
+  // The session slice (last 12 entries) and the catch fallback are unchanged.
+  const many = contextExcerpt(ctxWith(Array.from({ length: 15 }, (_, index) => `entry-${index}`)), 12_000);
+  assert.ok(many.startsWith("user: entry-3\n"), "only the last 12 session entries are excerpted");
+  assert.equal(
+    contextExcerpt({ sessionManager: { getBranch() { throw new Error("boom"); } } }, 100),
+    "",
+  );
 });
 
 test("decision_request arguments pass the Pi SDK tool-argument validator", () => {

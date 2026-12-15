@@ -82,7 +82,7 @@ function contentText(content: unknown): string {
     .join("\n");
 }
 
-function contextExcerpt(ctx: ExtensionContext, maxChars: number): string {
+export function contextExcerpt(ctx: ExtensionContext, maxChars: number): string {
   try {
     const entries = ctx.sessionManager.getBranch().slice(-12);
     const lines = entries.flatMap((entry) => {
@@ -91,7 +91,15 @@ function contextExcerpt(ctx: ExtensionContext, maxChars: number): string {
       const text = contentText(message.content).trim();
       return text ? [`${message.role || "message"}: ${text}`] : [];
     });
-    return lines.join("\n").slice(-maxChars);
+    const joined = lines.join("\n");
+    if (joined.length <= maxChars) return joined;
+    let start = joined.length - maxChars;
+    // `maxChars` counts UTF-16 units, so the cut can land between a surrogate
+    // pair. If the first retained unit is a low surrogate, drop it so the
+    // excerpt never starts with a lone surrogate.
+    const first = joined.charCodeAt(start);
+    if (first >= 0xdc00 && first <= 0xdfff) start += 1;
+    return joined.slice(start);
   } catch {
     return "";
   }
