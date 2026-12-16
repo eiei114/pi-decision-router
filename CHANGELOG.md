@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.15] - 2026-12-16
+
+### Changed
+
+- Add a `Child process environment` section to `docs/usage.md` covering the five child-process controls (`PI_DECISION_ROUTER_CHILD`, `PI_DECISION_ROUTER_MODEL`, `PI_DECISION_ROUTER_PROVIDER`, `PI_DECISION_ROUTER_PI_BIN`, `PI_DECISION_ROUTER_TIMEOUT_MS`) with their defaults and effects, worded to match the README environment table. The section cross-references that table and the already-documented `PI_DECISION_ROUTER_MAX_CONTEXT_CHARS` row instead of redefining them. No code, command, setting or default changed; `README.md`, `lib/config.ts`, `lib/router.ts` and `extensions/index.ts` are untouched, and the published tarball only gains docs text.
+
 ## [0.3.14] - 2026-12-16
 
 ### Fixed

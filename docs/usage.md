@@ -56,6 +56,26 @@ The parent can select the provider/model with environment variables. The child
 does not inherit the active project package or `AGENTS.md`, preventing recursive
 question routing and project-side effects.
 
+## Child process environment
+
+These five variables steer the child process itself. The defaults and wording
+below match the environment table in the
+[README configuration section](../README.md#configuration), which remains the
+reference for the complete set of `PI_DECISION_ROUTER_*` variables.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `PI_DECISION_ROUTER_CHILD` | `1` | Set `0` to skip the child and use fallback decisions. |
+| `PI_DECISION_ROUTER_MODEL` | current model | Child Pi model pattern or ID. |
+| `PI_DECISION_ROUTER_PROVIDER` | current provider | Child Pi provider. |
+| `PI_DECISION_ROUTER_PI_BIN` | `auto` | Explicit Pi executable path; when unset, the Pi executable is auto-discovered. |
+| `PI_DECISION_ROUTER_TIMEOUT_MS` | `45000` | Child decision timeout. |
+
+How much conversation context is sent to the child is bounded separately by
+`PI_DECISION_ROUTER_MAX_CONTEXT_CHARS`; that variable is documented in the
+[README environment table](../README.md#configuration) and in
+[security.md](security.md), and is not redefined here.
+
 ## UI shim
 
 For active Pi extension contexts, the router wraps `ctx.ui.select`,
